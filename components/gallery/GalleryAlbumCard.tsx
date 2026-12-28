@@ -1,6 +1,6 @@
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
-import { Calendar, Images, MapPin } from 'lucide-react'
+import { Calendar, Images, MapPin, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { GalleryGroup } from '@/types/gallery'
 import { useTranslations } from 'next-intl'
@@ -13,9 +13,10 @@ type Props = {
 
 export default function GalleryAlbumCard({ group, dateLine = '', featured = false }: Props) {
   const t = useTranslations('gallery.card')
-  const cover = group.images[0]?.url
+  const cover = group.images[0]?.url ?? group.videos[0]?.poster
   const stack = group.images.slice(1, 4).map((img) => img.url)
   const photoCount = group.imageCount ?? group.images.length
+  const videoCount = group.videos.length
 
   return (
     <Link
@@ -77,8 +78,18 @@ export default function GalleryAlbumCard({ group, dateLine = '', featured = fals
         ) : null}
 
         <div className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-cyan-300/30 bg-slate-950/55 px-2.5 py-1 text-[11px] font-semibold text-cyan-50 backdrop-blur-sm sm:bottom-4 sm:left-4 sm:text-xs">
-          <Images className="size-3.5 shrink-0 text-cyan-200" aria-hidden />
-          {t('photos', { count: photoCount })}
+          {photoCount > 0 || videoCount === 0 ? (
+            <>
+              <Images className="size-3.5 shrink-0 text-cyan-200" aria-hidden />
+              {t('photos', { count: photoCount })}
+            </>
+          ) : null}
+          {videoCount > 0 ? (
+            <>
+              <Play className="size-3.5 shrink-0 text-cyan-200" aria-hidden />
+              {t('videos', { count: videoCount })}
+            </>
+          ) : null}
         </div>
       </div>
 

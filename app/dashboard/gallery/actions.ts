@@ -10,9 +10,10 @@ import {
   collectionGetAll,
   collectionSet,
 } from '@/lib/db/collections'
-import type { GalleryGroup, GalleryImage } from '@/types/gallery'
+import type { GalleryGroup, GalleryImage, GalleryVideo } from '@/types/gallery'
 import { sanitizeGalleryLocation, sanitizeGalleryTitle } from '@/lib/multilingualText'
 import { parseDateInputToTimestamp, timestampUtcNoonToday } from '@/lib/dateInput'
+import { mapGalleryVideos } from '@/lib/gallery-videos'
 import { PUBLIC_GALLERY_TAG } from '@/lib/public-cache-tags'
 
 function toIso(v: unknown): string {
@@ -51,6 +52,7 @@ function mapGalleryDoc(id: string, data: Record<string, unknown>): GalleryGroup 
     title: String(data.title ?? ''),
     location: String(data.location ?? ''),
     images: mapImages(data.images),
+    videos: mapGalleryVideos(data.videos),
     sortOrder,
     displayDate: displayIso || null,
     createdAt: toIso(data.createdAt),
@@ -90,6 +92,7 @@ export async function createGalleryGroup(input: {
   location: string
   sortOrder: number
   images: GalleryImage[]
+  videos: GalleryVideo[]
   displayDate?: string
 }) {
   const session = await requireAuth()
@@ -103,6 +106,7 @@ export async function createGalleryGroup(input: {
 
   const sortOrder = Number.isFinite(input.sortOrder) ? Math.floor(input.sortOrder) : 0
   const images = input.images.filter((i) => i.url?.trim())
+  const videos = mapGalleryVideos(input.videos)
   const now = new Date().toISOString()
   const displayDate = resolveGalleryDisplayDate(input.displayDate)
 
@@ -111,6 +115,7 @@ export async function createGalleryGroup(input: {
     location,
     sortOrder,
     images,
+    videos,
     displayDate,
     createdAt: now,
     updatedAt: now,
@@ -129,6 +134,7 @@ export async function updateGalleryGroup(
     location: string
     sortOrder: number
     images: GalleryImage[]
+    videos: GalleryVideo[]
     displayDate?: string
   },
 ) {
@@ -148,6 +154,7 @@ export async function updateGalleryGroup(
 
   const sortOrder = Number.isFinite(input.sortOrder) ? Math.floor(input.sortOrder) : 0
   const images = input.images.filter((i) => i.url?.trim())
+  const videos = mapGalleryVideos(input.videos)
   const displayDate = resolveGalleryDisplayDate(input.displayDate)
 
   await collectionSet(
@@ -158,6 +165,7 @@ export async function updateGalleryGroup(
       location,
       sortOrder,
       images,
+      videos,
       displayDate,
       updatedAt: new Date().toISOString(),
     },
@@ -165,6 +173,7 @@ export async function updateGalleryGroup(
   )
 
   revalidateLocalizedPath('/gallery')
+  revalidateLocalizedPath(`/gallery/album/${id}`)
   revalidateLocalizedPath('/')
   revalidateTag(PUBLIC_GALLERY_TAG, 'max')
 }

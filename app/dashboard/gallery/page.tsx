@@ -34,7 +34,7 @@ export default async function DashboardGalleryPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Gallery</h2>
-          <p className="text-sm sm:text-base text-slate-600 mt-1">Organize photo albums with a title and location</p>
+          <p className="text-sm sm:text-base text-slate-600 mt-1">Organize photo and video albums with a title and location</p>
         </div>
         {canCreate ? (
           <Button asChild className="bg-cyan-700 hover:bg-cyan-800 text-white shadow-sm">
@@ -79,7 +79,10 @@ export default async function DashboardGalleryPage() {
                         <span className="whitespace-pre-wrap">{g.location}</span>
                       </p>
                     ) : null}
-                    <p className="text-sm text-slate-500">{g.images.length} image{g.images.length === 1 ? '' : 's'}</p>
+                    <p className="text-sm text-slate-500">
+                      {g.images.length} image{g.images.length === 1 ? '' : 's'}
+                      {g.videos.length > 0 ? ` · ${g.videos.length} video${g.videos.length === 1 ? '' : 's'}` : ''}
+                    </p>
                     {listDate ? (
                       <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
