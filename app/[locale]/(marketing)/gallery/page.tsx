@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { effectiveGalleryDisplayRaw } from '@/lib/publicContentDates'
 import RoboHudHero from '@/components/RoboHudHero'
 import GalleryAlbumCard from '@/components/gallery/GalleryAlbumCard'
+import GalleryVideoGrid from '@/components/gallery/GalleryVideoGrid'
 import { getGalleryGroups } from './actions'
 
 type Props = { params: Promise<{ locale: string }> }
@@ -49,6 +50,7 @@ export default async function GalleryPage({ params }: Props) {
   const groups = await getGalleryGroups()
   const albumCount = groups.length
   const photoCount = groups.reduce((sum, g) => sum + (g.imageCount ?? g.images.length), 0)
+  const videos = groups.flatMap((g) => g.videos)
 
   return (
     <div className="flex min-h-screen flex-col bg-linear-to-b from-slate-50 via-white to-slate-50/80">
@@ -70,6 +72,14 @@ export default async function GalleryPage({ params }: Props) {
               ·
             </span>
             <span>{t('hero.photos', { count: photoCount })}</span>
+            {videos.length > 0 ? (
+              <>
+                <span className="hidden text-cyan-300/40 sm:inline" aria-hidden>
+                  ·
+                </span>
+                <span>{t('hero.videos', { count: videos.length })}</span>
+              </>
+            ) : null}
           </p>
         ) : null}
       </RoboHudHero>
@@ -104,6 +114,17 @@ export default async function GalleryPage({ params }: Props) {
               })}
             </ul>
           )}
+          {videos.length > 0 ? (
+            <section className="mt-14 sm:mt-16" aria-labelledby="gallery-videos-heading">
+              <h2
+                id="gallery-videos-heading"
+                className="mb-6 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl"
+              >
+                {t('videos.title')}
+              </h2>
+              <GalleryVideoGrid videos={videos} />
+            </section>
+          ) : null}
         </div>
       </main>
     </div>

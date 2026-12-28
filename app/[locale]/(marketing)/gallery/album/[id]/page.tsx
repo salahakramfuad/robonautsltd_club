@@ -8,6 +8,7 @@ import { getBreadcrumbSchema } from '@/lib/seo'
 import { buildPageMetadata } from '@/lib/seo-metadata'
 import RoboHudHero from '@/components/RoboHudHero'
 import ImageLightboxGallery from '@/components/ImageLightboxGallery'
+import GalleryVideoGrid from '@/components/gallery/GalleryVideoGrid'
 import { getPublicGalleryGroupById } from '../../actions'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
@@ -38,11 +39,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const path = `/gallery/album/${id}`
-  const cover = group.images[0]?.url
+  const cover = group.images[0]?.url ?? group.videos[0]?.poster
 
   return buildPageMetadata({
     title: t('meta.albumTitle', { title: group.title }),
-    description: t('meta.albumDescription', { title: group.title }),
+    description: t(
+      group.images.length === 0 && group.videos.length > 0 ? 'meta.albumVideoDescription' : 'meta.albumDescription',
+      { title: group.title },
+    ),
     path,
     absoluteTitle: true,
     locale,
@@ -65,6 +69,7 @@ export default async function GalleryAlbumPage({ params }: Props) {
   if (!group) notFound()
 
   const urls = group.images.map((i) => i.url).filter(Boolean)
+  const { videos } = group
   const dateLine = formatDisplayDate(effectiveGalleryDisplayRaw(group), locale)
   const albumPath = `/gallery/album/${id}`
 
@@ -115,7 +120,12 @@ export default async function GalleryAlbumPage({ params }: Props) {
               </p>
             ) : null}
             <p className="text-sky-200/80">
-              {t('album.photos', { count: urls.length })}
+              {[
+                urls.length > 0 || videos.length === 0 ? t('album.photos', { count: urls.length }) : null,
+                videos.length > 0 ? t('album.videos', { count: videos.length }) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           </div>
         </div>
@@ -127,7 +137,12 @@ export default async function GalleryAlbumPage({ params }: Props) {
           aria-hidden
         />
         <div className="relative z-10 mx-auto max-w-7xl">
-          {urls.length === 0 ? (
+          {videos.length > 0 ? (
+            <div className={urls.length > 0 ? 'mb-10 sm:mb-14' : undefined}>
+              <GalleryVideoGrid videos={videos} />
+            </div>
+          ) : null}
+          {urls.length === 0 && videos.length === 0 ? (
             <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-12 text-center shadow-sm sm:p-16">
               <div className="bg-tech-grid-ink pointer-events-none absolute inset-0 opacity-60" aria-hidden />
               <div className="relative z-10">
@@ -137,14 +152,14 @@ export default async function GalleryAlbumPage({ params }: Props) {
                 <p className="text-base font-medium text-gray-700">{t('album.empty')}</p>
               </div>
             </div>
-          ) : (
+          ) : urls.length > 0 ? (
             <ImageLightboxGallery
               images={urls}
               title={group.title}
               aspect="square"
               className="[&_button]:rounded-2xl [&_button]:border-slate-200/80 [&_button]:shadow-sm [&_button]:ring-1 [&_button]:ring-slate-900/5 hover:[&_button]:ring-cyan-400/30"
             />
-          )}
+          ) : null}
         </div>
       </main>
     </div>

@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { collectionGet, collectionGetAll } from '@/lib/db/collections'
 import type { GalleryGroup, GalleryImage } from '@/types/gallery'
+import { mapGalleryVideos } from '@/lib/gallery-videos'
 import { PUBLIC_GALLERY_TAG } from '@/lib/public-cache-tags'
 
 function toIso(v: unknown): string {
@@ -43,6 +44,7 @@ function mapGalleryDoc(id: string, data: Record<string, unknown>, lean: boolean)
     location: typeof data.location === 'string' ? data.location : '',
     images,
     imageCount: allImages.length,
+    videos: mapGalleryVideos(data.videos),
     sortOrder,
     displayDate: displayIso || null,
     createdAt: toIso(data.createdAt),

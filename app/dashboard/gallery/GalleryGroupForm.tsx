@@ -7,9 +7,14 @@ import { standardSchemaResolver } from '@hookform/resolvers/standard-schema'
 import Image from 'next/image'
 import Link from 'next/link'
 import { createGalleryGroup, updateGalleryGroup } from './actions'
-import type { GalleryGroup } from '@/types/gallery'
+import type { GalleryGroup, GalleryVideo } from '@/types/gallery'
+import {
+  cloudinaryVideoPoster,
+  MAX_GALLERY_VIDEO_BYTES,
+  MAX_GALLERY_VIDEO_CAPTION,
+} from '@/lib/gallery-videos'
 import { galleryGroupFormSchema, type GalleryGroupFormValues } from '@/lib/validation/gallery'
-import { ArrowLeft, Calendar, Images, Loader2, MapPin, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, Calendar, Images, Loader2, MapPin, Trash2, Upload, Video } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -29,6 +34,22 @@ type Props = {
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
 const MAX_FILE_SIZE = 5 * 1024 * 1024
+const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm']
+
+/** Uploads straight to Cloudinary with a signature from our API. */
+async function uploadVideo(file: File): Promise<string> {
+  const signed = await fetch('/api/upload-video', { method: 'POST', credentials: 'include' })
+  const signedData = await signed.json()
+  if (!signed.ok) throw new Error(signedData.error || 'Upload failed')
+
+  const body = new FormData()
+  for (const [key, value] of Object.entries(signedData.fields)) body.append(key, String(value))
+  body.append('file', file)
+  const response = await fetch(signedData.uploadUrl, { method: 'POST', body })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.error?.message || 'Upload failed')
+  return data.secure_url as string
+}
 
 function isoOrDateToYmd(v: string | Date | null | undefined): string {
   if (v == null || v === '') return ''
@@ -49,6 +70,9 @@ export default function GalleryGroupForm({ group }: Props) {
 
   const [images, setImages] = useState<{ url: string }[]>(group?.images ?? [])
   const [uploading, setUploading] = useState(false)
+  const videoInputRef = useRef<HTMLInputElement>(null)
+  const [videos, setVideos] = useState<GalleryVideo[]>(group?.videos ?? [])
+  const [uploadingVideo, setUploadingVideo] = useState(false)
   const [uploadError, setUploadError] = useState('')
 
   const form = useForm<GalleryGroupFormValues>({
@@ -120,6 +144,35 @@ export default function GalleryGroupForm({ group }: Props) {
     setImages((prev) => prev.filter((i) => i.url !== url))
   }
 
+  const onVideoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length === 0) return
+
+    const problems: string[] = []
+    for (const file of files) {
+      if (!ALLOWED_VIDEO_TYPES.includes(file.type)) problems.push(`${file.name}: use MP4, MOV or WebM`)
+      if (file.size > MAX_GALLERY_VIDEO_BYTES) problems.push(`${file.name}: exceeds 100MB`)
+    }
+    if (problems.length > 0) {
+      setUploadError(problems.join('. '))
+      return
+    }
+
+    setUploadError('')
+    setUploadingVideo(true)
+    try {
+      for (const file of files) {
+        const url = await uploadVideo(file)
+        setVideos((prev) => [...prev, { url, poster: cloudinaryVideoPoster(url), caption: '' }])
+      }
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Upload failed')
+    } finally {
+      setUploadingVideo(false)
+    }
+  }
+
   const onSubmit = async (values: GalleryGroupFormValues) => {
     setUploadError('')
     try {
@@ -129,6 +182,7 @@ export default function GalleryGroupForm({ group }: Props) {
           location: values.location,
           sortOrder: values.sortOrder,
           images,
+          videos,
           displayDate: values.displayDateInput,
         })
       } else {
@@ -137,6 +191,7 @@ export default function GalleryGroupForm({ group }: Props) {
           location: values.location,
           sortOrder: values.sortOrder,
           images,
+          videos,
           displayDate: values.displayDateInput,
         })
       }
@@ -288,8 +343,67 @@ export default function GalleryGroupForm({ group }: Props) {
           )}
         </div>
 
+        <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
+          <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
+            <Video className="w-4 h-4 text-cyan-700" />
+            Videos
+          </p>
+          <input
+            ref={videoInputRef}
+            type="file"
+            accept={ALLOWED_VIDEO_TYPES.join(',')}
+            multiple
+            className="hidden"
+            onChange={onVideoSelect}
+          />
+          <Button
+            type="button"
+            onClick={() => videoInputRef.current?.click()}
+            disabled={uploadingVideo}
+            className="bg-cyan-700 hover:bg-cyan-800 text-white"
+          >
+            {uploadingVideo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+            {uploadingVideo ? 'Uploading…' : 'Upload videos'}
+          </Button>
+          <p className="text-xs text-gray-500">MP4, MOV or WebM, up to 100MB each.</p>
+          {videos.length > 0 ? (
+            <ul className="space-y-3 pt-2">
+              {videos.map((video, index) => (
+                <li key={video.url} className="flex flex-col sm:flex-row gap-3 rounded-lg border border-gray-200 p-3">
+                  <video
+                    controls
+                    preload="none"
+                    poster={video.poster}
+                    src={video.url}
+                    className="aspect-video w-full sm:w-56 shrink-0 rounded-md bg-black object-contain"
+                  />
+                  <Textarea
+                    rows={3}
+                    aria-label={`Caption for video ${index + 1}`}
+                    placeholder="Caption"
+                    maxLength={MAX_GALLERY_VIDEO_CAPTION}
+                    value={video.caption}
+                    onChange={(e) => {
+                      const caption = e.target.value
+                      setVideos((prev) => prev.map((v) => (v.url === video.url ? { ...v, caption } : v)))
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setVideos((prev) => prev.filter((v) => v.url !== video.url))}
+                    className="self-start p-1.5 rounded-md bg-red-600 text-white opacity-90 hover:opacity-100 shadow"
+                    aria-label={`Remove video ${index + 1}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
         <div className="flex flex-wrap gap-3 pt-2">
-          <Button type="submit" disabled={loading} className="bg-cyan-700 hover:bg-cyan-800 text-white">
+          <Button type="submit" disabled={loading || uploading || uploadingVideo} className="bg-cyan-700 hover:bg-cyan-800 text-white">
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             {isEdit ? 'Save album' : 'Create album'}
           </Button>

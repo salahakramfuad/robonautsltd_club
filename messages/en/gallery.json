@@ -3,27 +3,31 @@
     "ogAlt": "Robonauts Gallery",
     "albumFallbackTitle": "Album",
     "albumTitle": "{title} | Robonauts Gallery",
-    "albumDescription": "Photos from {title} at Robonauts events and activities."
+    "albumDescription": "Photos from {title} at Robonauts events and activities.",
+    "albumVideoDescription": "Videos from {title} at Robonauts events and activities."
   },
   "hero": {
     "badge": "Robogallery",
     "title": "Gallery",
     "subtitle": "Snapshots from workshops, competitions, and community events.",
     "albums": "{count, plural, one {# album} other {# albums}}",
-    "photos": "{count, plural, one {# photo} other {# photos}}"
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "videos": "{count, plural, one {# video} other {# videos}}"
   },
   "empty": {
     "title": "No gallery albums yet.",
     "body": "Check back soon for moments from the lab and stage."
   },
   "card": {
-    "photos": "{count, plural, one {# photo} other {# photos}}"
+    "photos": "{count, plural, one {# photo} other {# photos}}",
+    "videos": "{count, plural, one {# video} other {# videos}}"
   },
   "album": {
     "back": "Back to gallery",
     "label": "Album",
     "photos": "{count, plural, one {# photo} other {# photos}}",
-    "empty": "No images in this album yet."
+    "empty": "No images in this album yet.",
+    "videos": "{count, plural, one {# video} other {# videos}}"
   },
   "lightbox": {
     "titledLabel": "{title} – photo {index, number} of {total, number}",
@@ -36,5 +40,9 @@
     "openTitled": "Open {title} photo {index, number} of {total, number}",
     "open": "Open image {index, number} of {total, number}",
     "seeAll": "See all {count, number} images"
+  },
+  "videos": {
+    "title": "Videos",
+    "label": "Gallery video {index, number}"
   }
 }
